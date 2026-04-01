@@ -1,0 +1,2080 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>社畜生存者</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        :root {
+            --primary-color: #4a90d9;
+            --secondary-color: #2c3e50;
+            --accent-color: #e74c3c;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+            --bg-color: #1a1a2e;
+            --card-bg: #16213e;
+            --text-primary: #eaeaea;
+            --text-secondary: #a0a0a0;
+            --border-color: #0f3460;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg-color);
+            color: var(--text-primary);
+        }
+
+        #game-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* 主菜单样式 */
+        #main-menu {
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            background: linear-gradient(135deg, var(--bg-color) 0%, var(--card-bg) 100%);
+        }
+
+        .game-title {
+            font-size: clamp(2rem, 8vw, 3rem);
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, var(--primary-color), var(--accent-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .game-version {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-bottom: 40px;
+        }
+
+        .menu-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            width: 100%;
+            max-width: 320px;
+        }
+
+        .btn {
+            min-height: 48px;
+            padding: 14px 24px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+            background: #3a7bc8;
+        }
+
+        .btn-secondary {
+            background: var(--card-bg);
+            color: var(--text-primary);
+            border: 2px solid var(--border-color);
+        }
+
+        .btn-secondary:active {
+            background: var(--border-color);
+        }
+
+        .btn-danger {
+            background: var(--accent-color);
+            color: white;
+        }
+
+        .btn-danger:active {
+            background: #c0392b;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* 存档列表样式 */
+        .save-slots {
+            width: 100%;
+            max-width: 360px;
+            margin-top: 20px;
+        }
+
+        .save-slot {
+            background: var(--card-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .save-slot:active {
+            transform: scale(0.98);
+            border-color: var(--primary-color);
+        }
+
+        .save-slot.empty {
+            opacity: 0.6;
+            border-style: dashed;
+        }
+
+        .save-slot-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .save-slot-name {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .save-slot-time {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .save-slot-info {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .save-slot-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .save-slot-actions .btn {
+            flex: 1;
+            min-height: 36px;
+            padding: 8px 12px;
+            font-size: 0.875rem;
+        }
+
+        /* 游戏主界面样式 */
+        #game-ui {
+            background: var(--bg-color);
+        }
+
+        .top-bar {
+            background: var(--card-bg);
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .game-time {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .resource-bar {
+            background: var(--card-bg);
+            padding: 12px 16px;
+            display: flex;
+            gap: 16px;
+            overflow-x: auto;
+            border-bottom: 1px solid var(--border-color);
+            flex-shrink: 0;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .resource-bar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .resource-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+            padding: 8px 12px;
+            background: var(--bg-color);
+            border-radius: 8px;
+            min-width: 100px;
+        }
+
+        .resource-icon {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        .resource-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .resource-name {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .resource-value {
+            font-size: 1rem;
+            font-weight: 600;
+            transition: color 0.3s ease;
+        }
+
+        .resource-value.increase {
+            color: var(--success-color);
+        }
+
+        .resource-value.decrease {
+            color: var(--accent-color);
+        }
+
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .main-content::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .main-content::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 2px;
+        }
+
+        .section-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--text-primary);
+        }
+
+        /* 按钮区域 */
+        .button-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .action-button {
+            background: var(--card-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 16px;
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .action-button:active {
+            transform: scale(0.98);
+            border-color: var(--primary-color);
+        }
+
+        .action-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .action-button.locked {
+            opacity: 0.4;
+            filter: grayscale(1);
+        }
+
+        .action-button-icon {
+            font-size: 2rem;
+            margin-bottom: 8px;
+        }
+
+        .action-button-name {
+            font-weight: 600;
+            font-size: 0.9375rem;
+            margin-bottom: 4px;
+        }
+
+        .action-button-reward {
+            font-size: 0.8125rem;
+            color: var(--success-color);
+        }
+
+        .action-button-cost {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .cooldown-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 0%;
+            background: rgba(0, 0, 0, 0.6);
+            transition: height 0.1s linear;
+        }
+
+        .cooldown-text {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.75rem;
+            color: white;
+            font-weight: 600;
+        }
+
+        /* 底部导航 */
+        .bottom-nav {
+            background: var(--card-bg);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0;
+            flex-shrink: 0;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 8px 16px;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .nav-item:active {
+            background: var(--bg-color);
+        }
+
+        .nav-item.active {
+            color: var(--primary-color);
+        }
+
+        .nav-icon {
+            font-size: 1.5rem;
+        }
+
+        .nav-label {
+            font-size: 0.6875rem;
+        }
+
+        /* 科技树面板 */
+        .tech-tree {
+            display: none;
+        }
+
+        .tech-tree.active {
+            display: block;
+        }
+
+        .tech-branches {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .tech-branch {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        .tech-branch-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .tech-nodes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .tech-node {
+            width: calc(50% - 6px);
+            background: var(--bg-color);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tech-node:active {
+            transform: scale(0.98);
+        }
+
+        .tech-node.unlocked {
+            border-color: var(--success-color);
+        }
+
+        .tech-node.available {
+            border-color: var(--primary-color);
+        }
+
+        .tech-node.locked {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .tech-node-name {
+            font-weight: 600;
+            font-size: 0.875rem;
+            margin-bottom: 4px;
+        }
+
+        .tech-node-desc {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .tech-node-cost {
+            font-size: 0.75rem;
+            color: var(--accent-color);
+        }
+
+        /* 设置面板 */
+        .settings-panel {
+            display: none;
+        }
+
+        .settings-panel.active {
+            display: block;
+        }
+
+        .setting-item {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .setting-label {
+            font-weight: 500;
+        }
+
+        .setting-control {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .toggle-switch {
+            width: 50px;
+            height: 28px;
+            background: var(--border-color);
+            border-radius: 14px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .toggle-switch.active {
+            background: var(--primary-color);
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            background: white;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.2s ease;
+        }
+
+        .toggle-switch.active::after {
+            transform: translateX(22px);
+        }
+
+        .slider-control {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        input[type="range"] {
+            width: 120px;
+            height: 6px;
+            -webkit-appearance: none;
+            background: var(--border-color);
+            border-radius: 3px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: var(--primary-color);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .slider-value {
+            min-width: 48px;
+            text-align: right;
+            font-weight: 600;
+        }
+
+        /* 弹窗样式 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 24px;
+            width: 100%;
+            max-width: 360px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+
+        .modal-content {
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .modal-actions .btn {
+            flex: 1;
+        }
+
+        /* 事件弹窗 */
+        .event-modal .modal-content {
+            text-align: center;
+        }
+
+        .event-icon {
+            font-size: 4rem;
+            margin-bottom: 16px;
+        }
+
+        .event-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .event-desc {
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+        }
+
+        .event-choices {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .event-choice {
+            background: var(--bg-color);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s ease;
+        }
+
+        .event-choice:active {
+            border-color: var(--primary-color);
+        }
+
+        .choice-text {
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        .choice-effect {
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+        }
+
+        /* 离线收益弹窗 */
+        .offline-rewards {
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .offline-time {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--primary-color);
+        }
+
+        .offline-earnings {
+            background: var(--bg-color);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .earning-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .earning-item:last-child {
+            border-bottom: none;
+        }
+
+        /* 结局界面 */
+        #ending-ui {
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            background: linear-gradient(135deg, var(--bg-color) 0%, var(--card-bg) 100%);
+            text-align: center;
+        }
+
+        .ending-icon {
+            font-size: 6rem;
+            margin-bottom: 24px;
+        }
+
+        .ending-title {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 16px;
+        }
+
+        .ending-desc {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+            line-height: 1.6;
+            max-width: 400px;
+        }
+
+        .ending-stats {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 24px;
+            width: 100%;
+            max-width: 360px;
+        }
+
+        .ending-stat {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .ending-stat:last-child {
+            border-bottom: none;
+        }
+
+        .ending-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 100%;
+            max-width: 320px;
+        }
+
+        /* 提示消息 */
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--card-bg);
+            color: var(--text-primary);
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 999;
+            border: 1px solid var(--border-color);
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .toast.success {
+            border-color: var(--success-color);
+        }
+
+        .toast.error {
+            border-color: var(--accent-color);
+        }
+
+        /* 浮动文字 */
+        .floating-text {
+            position: absolute;
+            font-weight: 600;
+            font-size: 1rem;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+            z-index: 100;
+        }
+
+        @keyframes floatUp {
+            0% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-50px);
+            }
+        }
+
+        /* 响应式优化 */
+        @media (max-width: 360px) {
+            .button-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .tech-node {
+                width: 100%;
+            }
+        }
+
+        @media (min-width: 430px) {
+            .button-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        /* 加载动画 */
+        .loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .loading-spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid var(--border-color);
+            border-top-color: var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <!-- 加载画面 -->
+        <div class="loading" id="loading-screen">
+            <div class="loading-spinner"></div>
+        </div>
+
+        <!-- 主菜单 -->
+        <div id="main-menu" class="screen">
+            <h1 class="game-title">社畜生存者</h1>
+            <span class="game-version">v1.0.0</span>
+            
+            <div class="menu-buttons" id="menu-main-buttons">
+                <button class="btn btn-primary" onclick="GameCore.startNewGame()">
+                    <span>🎮</span> 开始新游戏
+                </button>
+                <button class="btn btn-secondary" onclick="MainMenu.showLoadMenu()">
+                    <span>💾</span> 读取存档
+                </button>
+                <button class="btn btn-secondary" onclick="MainMenu.showSettings()">
+                    <span>⚙️</span> 游戏设置
+                </button>
+            </div>
+
+            <div class="save-slots hidden" id="save-slots-container">
+                <!-- 存档列表动态生成 -->
+            </div>
+
+            <div class="menu-buttons hidden" id="menu-back-button">
+                <button class="btn btn-secondary" onclick="MainMenu.showMainButtons()">
+                    <span>🔙</span> 返回
+                </button>
+            </div>
+        </div>
+
+        <!-- 游戏主界面 -->
+        <div id="game-ui" class="screen">
+            <div class="top-bar">
+                <span class="game-time" id="game-playtime">游戏时长: 00:00:00</span>
+                <span id="game-speed-indicator">1.0x</span>
+            </div>
+
+            <div class="resource-bar" id="resource-bar">
+                <!-- 资源栏动态生成 -->
+            </div>
+
+            <div class="main-content" id="main-content">
+                <!-- 主内容区域 -->
+                <div class="game-panel active" id="panel-buttons">
+                    <h2 class="section-title">工作面板</h2>
+                    <div class="button-grid" id="button-grid">
+                        <!-- 按钮动态生成 -->
+                    </div>
+                </div>
+
+                <div class="tech-tree" id="panel-tech">
+                    <h2 class="section-title">科技树</h2>
+                    <div class="tech-branches" id="tech-branches">
+                        <!-- 科技树动态生成 -->
+                    </div>
+                </div>
+
+                <div class="settings-panel" id="panel-settings">
+                    <h2 class="section-title">游戏设置</h2>
+                    
+                    <div class="setting-item">
+                        <span class="setting-label">音效</span>
+                        <div class="setting-control">
+                            <div class="toggle-switch" id="sound-toggle" onclick="Settings.toggleSound()"></div>
+                        </div>
+                    </div>
+
+                    <div class="setting-item">
+                        <span class="setting-label">游戏速度</span>
+                        <div class="setting-control slider-control">
+                            <input type="range" id="speed-slider" min="0.5" max="2" step="0.5" value="1" onchange="Settings.changeSpeed(this.value)">
+                            <span class="slider-value" id="speed-value">1.0x</span>
+                        </div>
+                    </div>
+
+                    <div class="setting-item">
+                        <span class="setting-label">离线收益</span>
+                        <div class="setting-control">
+                            <div class="toggle-switch active" id="offline-toggle" onclick="Settings.toggleOffline()"></div>
+                        </div>
+                    </div>
+
+                    <div class="setting-item">
+                        <span class="setting-label">手动存档</span>
+                        <div class="setting-control">
+                            <button class="btn btn-primary" onclick="SaveLoadSystem.saveGameWithSlot()" style="min-height: 36px; padding: 8px 16px;">
+                                立即存档
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="setting-item">
+                        <span class="setting-label">返回主菜单</span>
+                        <div class="setting-control">
+                            <button class="btn btn-danger" onclick="GameCore.confirmReturnToMenu()" style="min-height: 36px; padding: 8px 16px;">
+                                退出
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bottom-nav">
+                <div class="nav-item active" onclick="GameUI.switchPanel('buttons')">
+                    <span class="nav-icon">👆</span>
+                    <span class="nav-label">工作</span>
+                </div>
+                <div class="nav-item" onclick="GameUI.switchPanel('tech')">
+                    <span class="nav-icon">🔬</span>
+                    <span class="nav-label">科技</span>
+                </div>
+                <div class="nav-item" onclick="GameUI.switchPanel('settings')">
+                    <span class="nav-icon">⚙️</span>
+                    <span class="nav-label">设置</span>
+                </div>
+                <div class="nav-item" onclick="OfflineSystem.showClaimModal()">
+                    <span class="nav-icon">🎁</span>
+                    <span class="nav-label">收益</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 结局界面 -->
+        <div id="ending-ui" class="screen">
+            <div class="ending-icon" id="ending-icon">🏆</div>
+            <h2 class="ending-title" id="ending-title">结局标题</h2>
+            <p class="ending-desc" id="ending-desc">结局描述文本...</p>
+            
+            <div class="ending-stats" id="ending-stats">
+                <!-- 结局统计动态生成 -->
+            </div>
+
+            <div class="ending-actions">
+                <button class="btn btn-primary" onclick="GameCore.returnToMenu()">
+                    <span>🏠</span> 返回主界面
+                </button>
+                <button class="btn btn-secondary" onclick="GameCore.restartGame()">
+                    <span>🔄</span> 重新开始
+                </button>
+            </div>
+        </div>
+
+        <!-- 通用弹窗 -->
+        <div class="modal-overlay" id="modal-overlay">
+            <div class="modal" id="modal">
+                <h3 class="modal-title" id="modal-title">标题</h3>
+                <div class="modal-content" id="modal-content">
+                    <!-- 内容动态生成 -->
+                </div>
+                <div class="modal-actions" id="modal-actions">
+                    <!-- 按钮动态生成 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 事件弹窗 -->
+        <div class="modal-overlay" id="event-modal-overlay">
+            <div class="modal event-modal">
+                <div class="event-icon" id="event-icon">⚡</div>
+                <h3 class="event-title" id="event-title">事件标题</h3>
+                <p class="event-desc" id="event-desc">事件描述...</p>
+                <div class="event-choices" id="event-choices">
+                    <!-- 选项动态生成 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 提示消息 -->
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script>
+        // ==================== 配置区域（可自定义填充） ====================
+        const GAME_CONFIG = {
+            name: '社畜生存者',
+            version: '1.0.0',
+            globalMultiplier: 1,
+            autoSaveInterval: 60000, // 1分钟
+            maxOfflineHours: 8,
+            resourceTypes: [
+                { id: 'money', name: '金钱', icon: '💰', initial: 0 },
+                { id: 'energy', name: '精力', icon: '⚡', initial: 100, max: 100 },
+                { id: 'reputation', name: '声望', icon: '⭐', initial: 0 },
+                { id: 'skill', name: '技能', icon: '📚', initial: 0 }
+            ],
+            // 按钮配置模板（可填充）
+            buttonTemplates: [
+                {
+                    id: 'button_1',
+                    name: '写代码',
+                    icon: '💻',
+                    baseReward: { money: 10, skill: 1 },
+                    cooldown: 2000,
+                    energyCost: 5,
+                    unlockCondition: null
+                },
+                {
+                    id: 'button_2',
+                    name: '开会',
+                    icon: '🗣️',
+                    baseReward: { reputation: 2, money: 5 },
+                    cooldown: 3000,
+                    energyCost: 8,
+                    unlockCondition: { resource: 'skill', amount: 5 }
+                },
+                {
+                    id: 'button_3',
+                    name: '加班',
+                    icon: '🌙',
+                    baseReward: { money: 30, skill: 2 },
+                    cooldown: 5000,
+                    energyCost: 15,
+                    unlockCondition: { resource: 'money', amount: 100 }
+                }
+            ],
+            // 科技树配置模板（可填充）
+            techBranches: [
+                {
+                    id: 'branch_efficiency',
+                    name: '效率提升',
+                    nodes: [
+                        {
+                            id: 'tech_1',
+                            name: '快捷键大师',
+                            desc: '写代码收益+50%',
+                            cost: { money: 100 },
+                            effect: { type: 'multiplier', target: 'button_1', value: 1.5 },
+                            prerequisites: []
+                        },
+                        {
+                            id: 'tech_2',
+                            name: 'PPT高手',
+                            desc: '开会收益+50%',
+                            cost: { money: 200, skill: 20 },
+                            effect: { type: 'multiplier', target: 'button_2', value: 1.5 },
+                            prerequisites: ['tech_1']
+                        }
+                    ]
+                },
+                {
+                    id: 'branch_passive',
+                    name: '被动收入',
+                    nodes: [
+                        {
+                            id: 'tech_3',
+                            name: '投资理财',
+                            desc: '每秒获得1金钱',
+                            cost: { money: 500 },
+                            effect: { type: 'passive', resource: 'money', value: 1 },
+                            prerequisites: []
+                        }
+                    ]
+                },
+                {
+                    id: 'branch_special',
+                    name: '特殊能力',
+                    nodes: [
+                        {
+                            id: 'tech_4',
+                            name: '精力管理',
+                            desc: '精力上限+50',
+                            cost: { skill: 30 },
+                            effect: { type: 'maxEnergy', value: 50 },
+                            prerequisites: []
+                        }
+                    ]
+                }
+            ],
+            // 随机事件配置模板（可填充）
+            randomEvents: [
+                {
+                    id: 'event_1',
+                    type: 'positive',
+                    title: '意外奖金',
+                    desc: '老板心情好，给你发了奖金！',
+                    icon: '🎉',
+                    probability: 0.1,
+                    effect: { money: 100 }
+                },
+                {
+                    id: 'event_2',
+                    type: 'negative',
+                    title: '系统崩溃',
+                    desc: '生产环境出问题了！',
+                    icon: '💥',
+                    probability: 0.05,
+                    effect: { energy: -20 }
+                },
+                {
+                    id: 'event_3',
+                    type: 'choice',
+                    title: '加班选择',
+                    desc: '项目紧急，是否选择加班？',
+                    icon: '🤔',
+                    probability: 0.08,
+                    choices: [
+                        { text: '接受加班', effect: { money: 50, energy: -30 }, desc: '获得金钱，消耗精力' },
+                        { text: '拒绝加班', effect: { reputation: -5 }, desc: '声望下降' }
+                    ]
+                }
+            ],
+            // 结局配置模板（可填充）
+            endings: [
+                {
+                    id: 'ending_rich',
+                    title: '财富自由',
+                    desc: '你通过不懈努力，终于实现了财富自由，可以提前退休了！',
+                    icon: '💎',
+                    condition: { resource: 'money', amount: 10000 },
+                    evaluation: '你是真正的社畜之王！'
+                },
+                {
+                    id: 'ending_expert',
+                    title: '技术大神',
+                    desc: '你的技术能力达到了巅峰，成为业界公认的技术大神！',
+                    icon: '👨‍💻',
+                    condition: { resource: 'skill', amount: 1000 },
+                    evaluation: '代码改变世界！'
+                }
+            ]
+        };
+
+        // ==================== 全局事件总线 ====================
+        const EventEmitter = {
+            events: {},
+            
+            on(event, callback) {
+                if (!this.events[event]) {
+                    this.events[event] = [];
+                }
+                this.events[event].push(callback);
+            },
+            
+            off(event, callback) {
+                if (!this.events[event]) return;
+                this.events[event] = this.events[event].filter(cb => cb !== callback);
+            },
+            
+            emit(event, data) {
+                if (!this.events[event]) return;
+                this.events[event].forEach(callback => {
+                    try {
+                        callback(data);
+                    } catch (e) {
+                        console.error('Event callback error:', e);
+                    }
+                });
+            },
+            
+            once(event, callback) {
+                const onceCallback = (data) => {
+                    callback(data);
+                    this.off(event, onceCallback);
+                };
+                this.on(event, onceCallback);
+            }
+        };
+
+        // ==================== 资源管理器 ====================
+        const ResourceManager = {
+            resources: {},
+            passiveIncome: {},
+            multipliers: {},
+            
+            init() {
+                GAME_CONFIG.resourceTypes.forEach(type => {
+                    this.resources[type.id] = {
+                        current: type.initial,
+                        max: type.max || Infinity,
+                        totalEarned: 0,
+                        totalSpent: 0
+                    };
+                    this.passiveIncome[type.id] = 0;
+                    this.multipliers[type.id] = 1;
+                });
+            },
+            
+            addResource(type, amount, source = 'unknown') {
+                if (!this.resources[type]) return false;
+                
+                const resource = this.resources[type];
+                const oldValue = resource.current;
+                
+                resource.current = Math.min(resource.current + amount, resource.max);
+                if (amount > 0) {
+                    resource.totalEarned += amount;
+                } else {
+                    resource.totalSpent += Math.abs(amount);
+                }
+                
+                EventEmitter.emit('resourceChanged', {
+                    type,
+                    oldValue,
+                    newValue: resource.current,
+                    change: amount,
+                    source
+                });
+                
+                return true;
+            },
+            
+            spendResource(type, amount) {
+                if (!this.checkEnough(type, amount)) return false;
+                return this.addResource(type, -amount, 'spend');
+            },
+            
+            getResource(type) {
+                return this.resources[type]?.current || 0;
+            },
+            
+            checkEnough(type, amount) {
+                return this.getResource(type) >= amount;
+            },
+            
+            checkMultipleResources(costs) {
+                for (const [type, amount] of Object.entries(costs)) {
+                    if (!this.checkEnough(type, amount)) return false;
+                }
+                return true;
+            },
+            
+            spendMultipleResources(costs) {
+                if (!this.checkMultipleResources(costs)) return false;
+                for (const [type, amount] of Object.entries(costs)) {
+                    this.spendResource(type, amount);
+                }
+                return true;
+            },
+            
+            setPassiveIncome(type, amount) {
+                this.passiveIncome[type] = amount;
+            },
+            
+            addPassiveIncome(type, amount) {
+                this.passiveIncome[type] = (this.passiveIncome[type] || 0) + amount;
+            },
+            
+            getPassiveIncome(type) {
+                return this.passiveIncome[type] || 0;
+            },
+            
+            setMultiplier(type, multiplier) {
+                this.multipliers[type] = multiplier;
+            },
+            
+            getMultiplier(type) {
+                return this.multipliers[type] || 1;
+            },
+            
+            update(deltaTime) {
+                // 更新被动收入
+                Object.keys(this.passiveIncome).forEach(type => {
+                    const income = this.passiveIncome[type] * deltaTime / 1000;
+                    if (income > 0) {
+                        this.addResource(type, income, 'passive');
+                    }
+                });
+                
+                // 精力恢复
+                const energyResource = this.resources['energy'];
+                if (energyResource && energyResource.current < energyResource.max) {
+                    const recovery = 1 * deltaTime / 1000; // 每秒恢复1点
+                    this.addResource('energy', recovery, 'recovery');
+                }
+            },
+            
+            getAllResources() {
+                return { ...this.resources };
+            },
+            
+            setResources(data) {
+                this.resources = { ...this.resources, ...data };
+            },
+            
+            getSaveData() {
+                return {
+                    resources: this.resources,
+                    passiveIncome: this.passiveIncome,
+                    multipliers: this.multipliers
+                };
+            },
+            
+            loadSaveData(data) {
+                if (data.resources) this.resources = data.resources;
+                if (data.passiveIncome) this.passiveIncome = data.passiveIncome;
+                if (data.multipliers) this.multipliers = data.multipliers;
+            },
+            
+            formatNumber(num) {
+                if (num < 10000) return Math.floor(num).toString();
+                if (num < 100000000) return (num / 10000).toFixed(1) + '万';
+                if (num < 1000000000000) return (num / 100000000).toFixed(1) + '亿';
+                return (num / 1000000000000).toFixed(1) + '万亿';
+            }
+        };
+
+        // ==================== 存档系统 ====================
+        const SaveLoadSystem = {
+            SAVE_KEY_PREFIX: 'survivor_save_',
+            AUTO_SAVE_SLOT: 0,
+            MAX_SLOTS: 3,
+            
+            init() {
+                // 初始化存档槽
+                for (let i = 0; i <= this.MAX_SLOTS; i++) {
+                    if (!localStorage.getItem(this.getSaveKey(i))) {
+                        localStorage.setItem(this.getSaveKey(i), JSON.stringify(null));
+                    }
+                }
+            },
+            
+            getSaveKey(slot) {
+                return this.SAVE_KEY_PREFIX + slot;
+            },
+            
+            saveGame(slot = null) {
+                if (slot === null) slot = this.AUTO_SAVE_SLOT;
+                
+                const saveData = {
+                    version: GAME_CONFIG.version,
+                    timestamp: Date.now(),
+                    playTime: GameCore.getPlayTime(),
+                    resources: ResourceManager.getSaveData(),
+                    buttons: ButtonSystem.getSaveData(),
+                    techTree: TechTreeSystem.getSaveData(),
+                    settings: Settings.getSaveData(),
+                    stats: GameCore.getStats()
+                };
+                
+                try {
+                    localStorage.setItem(this.getSaveKey(slot), JSON.stringify(saveData));
+                    if (slot !== this.AUTO_SAVE_SLOT) {
+                        GameUI.showToast('存档成功！', 'success');
+                    }
+                    return true;
+                } catch (e) {
+                    console.error('Save failed:', e);
+                    GameUI.showToast('存档失败！', 'error');
+                    return false;
+                }
+            },
+            
+            loadGame(slot) {
+                try {
+                    const saveData = JSON.parse(localStorage.getItem(this.getSaveKey(slot)));
+                    if (!saveData) return false;
+                    
+                    // 加载各模块数据
+                    if (saveData.resources) ResourceManager.loadSaveData(saveData.resources);
+                    if (saveData.buttons) ButtonSystem.loadSaveData(saveData.buttons);
+                    if (saveData.techTree) TechTreeSystem.loadSaveData(saveData.techTree);
+                    if (saveData.settings) Settings.loadSaveData(saveData.settings);
+                    if (saveData.stats) GameCore.loadStats(saveData.stats);
+                    if (saveData.playTime) GameCore.setPlayTime(saveData.playTime);
+                    
+                    return true;
+                } catch (e) {
+                    console.error('Load failed:', e);
+                    return false;
+                }
+            },
+            
+            deleteSave(slot) {
+                try {
+                    localStorage.setItem(this.getSaveKey(slot), JSON.stringify(null));
+                    return true;
+                } catch (e) {
+                    console.error('Delete failed:', e);
+                    return false;
+                }
+            },
+            
+            getSaveInfo(slot) {
+                try {
+                    const saveData = JSON.parse(localStorage.getItem(this.getSaveKey(slot)));
+                    if (!saveData) return null;
+                    
+                    return {
+                        slot,
+                        timestamp: saveData.timestamp,
+                        playTime: saveData.playTime,
+                        version: saveData.version,
+                        resources: saveData.resources?.resources || {},
+                        techProgress: saveData.techTree?.unlockedTechs?.length || 0
+                    };
+                } catch (e) {
+                    return null;
+                }
+            },
+            
+            getAllSaveInfo() {
+                const saves = [];
+                for (let i = 0; i <= this.MAX_SLOTS; i++) {
+                    saves.push(this.getSaveInfo(i));
+                }
+                return saves;
+            },
+            
+            autoSave() {
+                this.saveGame(this.AUTO_SAVE_SLOT);
+            },
+            
+            saveGameWithSlot() {
+                // 寻找空槽位或覆盖最早的存档
+                let targetSlot = null;
+                for (let i = 1; i <= this.MAX_SLOTS; i++) {
+                    if (!this.getSaveInfo(i)) {
+                        targetSlot = i;
+                        break;
+                    }
+                }
+                
+                if (targetSlot === null) {
+                    // 覆盖最早的存档
+                    let oldestSlot = 1;
+                    let oldestTime = Infinity;
+                    for (let i = 1; i <= this.MAX_SLOTS; i++) {
+                        const info = this.getSaveInfo(i);
+                        if (info && info.timestamp < oldestTime) {
+                            oldestTime = info.timestamp;
+                            oldestSlot = i;
+                        }
+                    }
+                    targetSlot = oldestSlot;
+                }
+                
+                this.saveGame(targetSlot);
+            },
+            
+            formatPlayTime(seconds) {
+                const hours = Math.floor(seconds / 3600);
+                const mins = Math.floor((seconds % 3600) / 60);
+                const secs = seconds % 60;
+                
+                if (hours > 0) {
+                    return `${hours}小时${mins}分`;
+                } else if (mins > 0) {
+                    return `${mins}分${secs}秒`;
+                } else {
+                    return `${secs}秒`;
+                }
+            }
+        };
+
+        // ==================== 按钮系统 ====================
+        const ButtonSystem = {
+            buttons: {},
+            cooldowns: {},
+            
+            init() {
+                GAME_CONFIG.buttonTemplates.forEach(template => {
+                    this.createButton(template);
+                });
+            },
+            
+            createButton(config) {
+                this.buttons[config.id] = {
+                    ...config,
+                    level: 1,
+                    totalClicks: 0,
+                    unlocked: config.unlockCondition === null
+                };
+                this.cooldowns[config.id] = 0;
+            },
+            
+            clickButton(id) {
+                const button = this.buttons[id];
+                if (!button || !button.unlocked) return false;
+                if (this.cooldowns[id] > 0) return false;
+                
+                // 检查精力
+                if (button.energyCost > 0) {
+                    if (!ResourceManager.spendResource('energy', button.energyCost)) {
+                        GameUI.showToast('精力不足！', 'error');
+                        return false;
+                    }
+                }
+                
+                // 发放奖励
+                const multiplier = ResourceManager.getMultiplier('button_' + id) * GAME_CONFIG.globalMultiplier;
+                for (const [resource, amount] of Object.entries(button.baseReward)) {
+                    ResourceManager.addResource(resource, amount * multiplier, 'button_click');
+                }
+                
+                // 设置冷却
+                this.cooldowns[id] = button.cooldown;
+                button.totalClicks++;
+                
+                // 触发事件
+                EventEmitter.emit('buttonClicked', { id, button });
+                
+                return true;
+            },
+            
+            upgradeButton(id) {
+                // 升级逻辑可扩展
+                const button = this.buttons[id];
+                if (!button) return false;
+                
+                button.level++;
+                // 升级效果可配置
+                return true;
+            },
+            
+            checkUnlocks() {
+                Object.values(this.buttons).forEach(button => {
+                    if (!button.unlocked && button.unlockCondition) {
+                        const { resource, amount } = button.unlockCondition;
+                        if (ResourceManager.getResource(resource) >= amount) {
+                            button.unlocked = true;
+                            EventEmitter.emit('buttonUnlocked', { id: button.id, button });
+                        }
+                    }
+                });
+            },
+            
+            update(deltaTime) {
+                // 更新冷却
+                Object.keys(this.cooldowns).forEach(id => {
+                    if (this.cooldowns[id] > 0) {
+                        this.cooldowns[id] = Math.max(0, this.cooldowns[id] - deltaTime);
+                    }
+                });
+                
+                // 检查解锁
+                this.checkUnlocks();
+            },
+            
+            getButton(id) {
+                return this.buttons[id];
+            },
+            
+            getAllButtons() {
+                return { ...this.buttons };
+            },
+            
+            getCooldown(id) {
+                return this.cooldowns[id] || 0;
+            },
+            
+            getSaveData() {
+                return {
+                    buttons: this.buttons,
+                    cooldowns: this.cooldowns
+                };
+            },
+            
+            loadSaveData(data) {
+                if (data.buttons) this.buttons = data.buttons;
+                if (data.cooldowns) this.cooldowns = data.cooldowns;
+            }
+        };
+
+        // ==================== 科技树系统 ====================
+        const TechTreeSystem = {
+            branches: {},
+            unlockedTechs: new Set(),
+            
+            init() {
+                GAME_CONFIG.techBranches.forEach(branch => {
+                    this.branches[branch.id] = {
+                        ...branch,
+                        nodes: {}
+                    };
+                    branch.nodes.forEach(node => {
+                        this.branches[branch.id].nodes[node.id] = { ...node };
+                    });
+                });
+            },
+            
+            checkTechUnlock(id) {
+                // 在所有分支中查找
+                for (const branch of Object.values(this.branches)) {
+                    const node = branch.nodes[id];
+                    if (!node) continue;
+                    
+                    if (this.unlockedTechs.has(id)) return false;
+                    
+                    // 检查前置条件
+                    if (node.prerequisites && node.prerequisites.length > 0) {
+                        for (const pre of node.prerequisites) {
+                            if (!this.unlockedTechs.has(pre)) return false;
+                        }
+                    }
+                    
+                    // 检查资源
+                    return ResourceManager.checkMultipleResources(node.cost);
+                }
+                return false;
+            },
+            
+            unlockTech(id) {
+                if (!this.checkTechUnlock(id)) return false;
+                
+                for (const branch of Object.values(this.branches)) {
+                    const node = branch.nodes[id];
+                    if (!node) continue;
+                    
+                    // 扣除资源
+                    ResourceManager.spendMultipleResources(node.cost);
+                    
+                    // 解锁
+                    this.unlockedTechs.add(id);
+                    
+                    // 应用效果
+                    this.applyTechEffect(node.effect);
+                    
+                    EventEmitter.emit('techUnlocked', { id, node });
+                    return true;
+                }
+                return false;
+            },
+            
+            applyTechEffect(effect) {
+                if (!effect) return;
+                
+                switch (effect.type) {
+                    case 'multiplier':
+                        if (effect.target.startsWith('button_')) {
+                            const buttonId = effect.target;
+                            // 可以扩展按钮倍率系统
+                        } else {
+                            ResourceManager.setMultiplier(effect.target, effect.value);
+                        }
+                        break;
+                    case 'passive':
+                        ResourceManager.addPassiveIncome(effect.resource, effect.value);
+                        break;
+                    case 'maxEnergy':
+                        const energyRes = ResourceManager.resources['energy'];
+                        if (energyRes) {
+                            energyRes.max += effect.value;
+                        }
+                        break;
+                }
+            },
+            
+            getTechProgress() {
+                let total = 0;
+                let unlocked = 0;
+                for (const branch of Object.values(this.branches)) {
+                    total += Object.keys(branch.nodes).length;
+                }
+                unlocked = this.unlockedTechs.size;
+                return { total, unlocked, percentage: total > 0 ? (unlocked / total * 100) : 0 };
+            },
+            
+            getSaveData() {
+                return {
+                    unlockedTechs: Array.from(this.unlockedTechs)
+                };
+            },
+            
+            loadSaveData(data) {
+                if (data.unlockedTechs) {
+                    this.unlockedTechs = new Set(data.unlockedTechs);
+                    // 重新应用所有科技效果
+                    this.unlockedTechs.forEach(id => {
+                        for (const branch of Object.values(this.branches)) {
+                            const node = branch.nodes[id];
+                            if (node) {
+                                this.applyTechEffect(node.effect);
+                                break;
+                            }
+                        }
+                    });
+                }
+            },
+            
+            getAllBranches() {
+                return { ...this.branches };
+            },
+            
+            isUnlocked(id) {
+                return this.unlockedTechs.has(id);
+            }
+        };
+
+        // ==================== 离线收益系统 ====================
+        const OfflineSystem = {
+            lastOnlineTime: 0,
+            offlineEarnings: {},
+            
+            init() {
+                this.lastOnlineTime = Date.now();
+            },
+            
+            onGameStart() {
+                const now = Date.now();
+                const offlineTime = now - this.lastOnlineTime;
+                const maxOfflineMs = GAME_CONFIG.maxOfflineHours * 60 * 60 * 1000;
+                
+                if (offlineTime > 60000 && offlineTime <= maxOfflineMs) {
+                    // 计算离线收益
+                    this.calculateOfflineEarnings(offlineTime);
+                    if (Object.keys(this.offlineEarnings).length > 0) {
+                        this.showClaimModal();
+                    }
+                }
+                
+                this.lastOnlineTime = now;
+            },
+            
+            calculateOfflineEarnings(offlineTime) {
+                this.offlineEarnings = {};
+                const offlineSeconds = offlineTime / 1000;
+                
+                GAME_CONFIG.resourceTypes.forEach(type => {
+                    const passive = ResourceManager.getPassiveIncome(type.id);
+                    if (passive > 0) {
+                        const earnings = passive * offlineSeconds * Settings.offlineMultiplier;
+                        if (earnings > 0) {
+                            this.offlineEarnings[type.id] = earnings;
+                        }
+                    }
+                });
+                
+                this.offlineTime = offlineTime;
+            },
+            
+            claimOfflineEarnings() {
+                for (const [resource, amount] of Object.entries(this.offlineEarnings)) {
+                    ResourceManager.addResource(resource, amount, 'offline');
+                }
+                
+                const totalEarnings = Object.values(this.offlineEarnings).reduce((a, b) => a + b, 0);
+                this.offlineEarnings = {};
+                
+                GameUI.hideModal();
+                
+                if (totalEarnings > 0) {
+                    GameUI.showToast(`领取了离线收益！`, 'success');
+                }
+            },
+            
+            showClaimModal() {
+                const hours = Math.floor(this.offlineTime / (60 * 60 * 1000));
+                const mins = Math.floor((this.offlineTime % (60 * 60 * 1000)) / (60 * 1000));
+                
+                let earningsHtml = '';
+                for (const [resource, amount] of Object.entries(this.offlineEarnings)) {
+                    const type = GAME_CONFIG.resourceTypes.find(t => t.id === resource);
+                    earningsHtml += `
+                        <div class="earning-item">
+                            <span>${type?.icon || ''} ${type?.name || resource}</span>
+                            <span>+${ResourceManager.formatNumber(amount)}</span>
+                        </div>
+                    `;
+                }
+                
+                GameUI.showModal({
+                    title: '离线收益',
+                    content: `
+                        <div class="offline-rewards">
+                            <div class="offline-time">离线 ${hours}小时${mins}分</div>
+                            <div class="offline-earnings">
+                                ${earningsHtml}
+                            </div>
+                        </div>
+                    `,
+                    actions: [
+                        { text: '领取', class: 'btn-primary', callback: () => this.claimOfflineEarnings() }
+                    ]
+                });
+            },
+            
+            getSaveData() {
+                return {
+                    lastOnlineTime: this.lastOnlineTime
+                };
+            },
+            
+            loadSaveData(data) {
+                if (data.lastOnlineTime) {
+                    this.lastOnlineTime = data.lastOnlineTime;
+                }
+            }
+        };
+
+        // ==================== 随机事件系统 ====================
+        const EventSystem = {
+            lastEventTime: 0,
+            eventCooldown: 60000, // 1分钟冷却
+            
+            init() {
+                this.lastEventTime = Date.now();
+            },
+            
+            update(deltaTime) {
+                const now = Date.now();
+                if (now - this.lastEventTime < this.eventCooldown) return;
+                
+                // 随机触发
+                if (Math.random() < 0.001) { // 每帧约0.1%概率
+                    this.triggerRandomEvent();
+                    this.lastEventTime = now;
+                }
+            },
+            
+            triggerRandomEvent() {
+                const availableEvents = GAME_CONFIG.randomEvents.filter(e => {
+                    return Math.random() < e.probability;
+                });
+                
+                if (availableEvents.length === 0) return;
+                
+                const event = availableEvents[Math.floor(Math.random() * availableEvents.length)];
+                this.showEventModal(event);
+            },
+            
+            showEventModal(event) {
+                if (event.type === 'choice') {
+                    let choicesHtml = '';
+                    event.choices.forEach((choice, index) => {
+                        choicesHtml += `
+                            <div class="event-choice" onclick="EventSystem.handleEventChoice('${event.id}', ${index})">
+                                <div class="choice-text">${choice.text}</div>
+                                <div class="choice-effect">${choice.desc}</div>
+                            </div>
+                        `;
+                    });
+                    
+                    document.getElementById('event-icon').textContent = event.icon;
+                    document.getElementById('event-title').textContent = event.title;
+                    document.getElementById('event-desc').textContent = event.desc;
+                    document.getElementById('event-choices').innerHTML = choicesHtml;
+                    document.getElementById('event-modal-overlay').classList.add('active');
+                } else {
+                    // 自动应用效果
+                    if (event.effect) {
+                        for (const [resource, amount] of Object.entries(event.effect)) {
+                            ResourceManager.addResource(resource, amount, 'event');
+                        }
+                    }
+                    
+                    GameUI.showToast(`${event.title}: ${event.desc}`, event.type === 'positive' ? 'success' : 'error');
+                }
+            },
+            
+            handleEventChoice(eventId, choiceIndex) {
+                const event = GAME_CONFIG.randomEvents.find(e => e.id === eventId);
+                if (!event || !event.choices[choiceIndex]) return;
+                
+                const choice = event.choices[choiceIndex];
+                if (choice.effect) {
+                    for (const [resource, amount] of Object.entries(choice.effect)) {
+                        ResourceManager.addResource(resource, amount, 'event_choice');
+                    }
+                }
+                
+                document.getElementById('event-modal-overlay').classList.remove('active');
+                GameUI.showToast(`选择了: ${choice.text}`, 'success');
+            }
+        };
+
+        // ==================== 设置系统 ====================
+        const Settings = {
+            soundEnabled: false,
+            gameSpeed: 1,
+            offlineEnabled: true,
+            offlineMultiplier: 1,
+            
+            init() {
+                this.updateUI();
+            },
+            
+            toggleSound() {
+                this.soundEnabled = !this.soundEnabled;
+                this.updateUI();
+            },
+            
+            changeSpeed(value) {
+                this.gameSpeed = parseFloat(value);
+                GAME_CONFIG.globalMultiplier = this.gameSpeed;
+                document.getElementById('game-speed-indicator').textContent = this.gameSpeed.toFixed(1) + 'x';
+                this.updateUI();
+            },
+            
+            toggleOffline() {
+                this.offlineEnabled = !this.offlineEnabled;
+                this.offlineMultiplier = this.offlineEnabled ? 1 : 0;
+                this.updateUI();
+            },
+            
+            updateUI() {
+                const soundToggle = document.getElementById('sound-toggle');
+                const offlineToggle = document.getElementById('offline-toggle');
+                const speedSlider = document.getElementById('speed-slider');
+                const speedValue = document.getElementById('speed-value');
+                
+                if (soundToggle) {
+                    soundToggle.classList.toggle('active', this.soundEnabled);
+                }
+                if (offlineToggle) {
+                    offlineToggle.classList.toggle('active', this.offlineEnabled);
+                }
+                if (speedSlider) {
+                    speedSlider.value = this.gameSpeed;
+                }
+                if (speedValue) {
+                    speedValue.textContent = this.gameSpeed.toFixed(1) + 'x';
+                }
+            },
+            
+            getSaveData() {
+                return {
+                    soundEnabled: this.soundEnabled,
+                    gameSpeed: this.gameSpeed,
+                    offlineEnabled: this.offlineEnabled
+                };
+            },
+            
+            loadSaveData(data) {
+                if (data.soundEnabled !== undefined) this.soundEnabled = data.soundEnabled;
+                if (data.gameSpeed !== undefined) {
+                    this.gameSpeed = data.gameSpeed;
+                    GAME_CONFIG.globalMultiplier = this.gameSpeed;
+                }
+                if (data.offlineEnabled !== undefined) this.offlineEnabled = data.offlineEnabled;
+                this.offlineMultiplier = this.offlineEnabled ? 1 : 0;
+                this.updateUI();
+            }
+        };
+
+        // ==================== 主菜单界面 ====================
+        const MainMenu = {
+            init() {
+                this.renderSaveSlots();
+            },
+            
+            showMainButtons() {
+                document.getElementById('menu-main-buttons').classList.remove('hidden');
+                document.getElementById('save-slots-container').classList.add('hidden');
+                document.getElementById('menu-back-button').classList.add('hidden');
+            },
+            
+            showLoadMenu() {
+                this.renderSaveSlots();
+                document.getElementById('menu-main-buttons').classList.add('hidden');
+                document.getElementById('save-slots-container').classList.remove('hidden');
+                document.getElementById('menu-back-button').classList.remove('hidden');
+            },
+            
+            showSettings() {
+                // 设置直接在游戏内，这里显示提示
+                GameUI.showToast('设置可在游戏内调整', 'success');
+            },
+            
+            renderSaveSlots() {
+                const container = document.getElementById('save-slots-container');
+                const saves = SaveLoadSystem.getAllSaveInfo();
+                
+                let html = '';
+                saves.forEach((save, index) => {
+                    const slotName = index === 0 ? '自动存档' : `存档 ${index}`;
+                    
+                    if (!save) {
+                        html += `
+                            <div class="save-slot empty" onclick="MainMenu.onEmptySlotClick(${index})">
+                                <div class="save-slot-header">
+                                    <span class="save-slot-name">${slotName}</span>
+                                </div>
+                                <div class="save-slot-info">空存档位</div>
+                            </div>
+                        `;
+                    } else {
+                        const date = new Date(save.timestamp);
+                        const dateStr = `${date.getMonth() + 1}/${date.getDate()} ${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`;
+                        const playTime = SaveLoadSystem.formatPlayTime(save.playTime);
+                        
+                        html += `
+                            <div class="save-slot">
+                                <div class="save-slot-header">
+                                    <span class="save-slot-name">${slotName}</span>
+                                    <span class="save-slot-time">${dateStr}</span>
+                                </div>
+                                <div class="save-slot-info">
+                                    <span>⏱️ ${playTime}</span>
+                                    <span>💰 ${ResourceManager.formatNumber(save.resources?.money?.current || 0)}</span>
+                                    <span>🔬 ${save.techProgress}科技</span>
+                                </div>
+                                <div class="save-slot-actions">
+                                    <button class="btn btn-primary" onclick="event.stopPropagation(); MainMenu.loadGame(${index})">读取</button>
+                                    ${index > 0 ? `<button class="btn btn-danger" onclick="event.stopPropagation(); MainMenu.deleteSave(${index})">删除</button>` : ''}
+                                </div>
+                            </div>
+                        `;
+                    }
+                });
+                
+                container.innerHTML = html;
+            },
+            
+            onEmptySlotClick(slot) {
+                if (slot === 0) return; // 自动存档不能手动创建
+                //
